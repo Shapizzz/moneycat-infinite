@@ -6,6 +6,7 @@ export const paths = {
     account: '/dashboard/account',
     customers: '/dashboard/customers',
     eligibility: '/dashboard/eligibility',
+    contributions: '/dashboard/contributions',
     fetched_table: '/dashboard/fetched_table',
     integrations: '/dashboard/integrations',
     settings: '/dashboard/settings',

@@ -59,12 +59,12 @@ export function BuildTable<T>({
           <TableHead>
             <TableRow>
             {columns.map((column) => (
-              <th
+              <TableCell
                 key={column.key}
                 scope="col"
               >
                 {column.header}
-              </th>
+              </TableCell>
             ))}
             </TableRow>
           </TableHead>
@@ -73,7 +73,7 @@ export function BuildTable<T>({
             data.map((item, rowIndex) => (
               <TableRow key={rowIndex}>
                 {columns.map((column) => (
-                  <TableCell key={`${rowIndex}-${column.key}`}>
+                  <TableCell sx={{ alignItems: 'center' }} key={`${rowIndex}-${column.key}`}>
                     {column.render 
                       ? column.render(item) 
                       : (item as Record<string, any>)[column.key]}

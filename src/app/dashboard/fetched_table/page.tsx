@@ -16,7 +16,7 @@ import { BuildTable } from '@/components/data/build-table';
 import { Cols } from '@/components/data/build-table';
 import { useState, useEffect } from 'react';
 
-// export const metadata = { title: `Generic Table | Dashboard | ${config.site.name}` } satisfies Metadata;
+// export const metadata = { title: `Fetched Table | Dashboard | ${config.site.name}` } satisfies Metadata;
 
 interface Fields {
     id: number;
@@ -33,7 +33,7 @@ export default function Page(): React.JSX.Element {
     const rowsPerPage = 20;
 
     // Define data columns being displayed here. Cols interface comes from build-table.tsx
-    const EligColumns: Cols<Fields>[] = [
+    const tableColumns: Cols<Fields>[] = [
         { key: 'id', header: 'ID' },
         { key: 'name', header: 'Name' },
         { key: 'email', header: 'Email' },
@@ -90,7 +90,7 @@ export default function Page(): React.JSX.Element {
         </Stack>
         <EligFilters />
             <BuildTable
-                columns={EligColumns}
+                columns={tableColumns}
                 data={tableData}
                 count={tableData.length}
                 page={page}

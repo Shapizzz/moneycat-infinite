@@ -3,11 +3,11 @@ export const paths = {
   auth: { signIn: '/auth/sign-in', signUp: '/auth/sign-up', resetPassword: '/auth/reset-password' },
   dashboard: {
     overview: '/dashboard',
+    enter_payments: '/dashboard/enter-payments',
+    payment_history: '/dashboard/payment-history',
     account: '/dashboard/account',
     customers: '/dashboard/customers',
-    eligibility: '/dashboard/eligibility',
     contributions: '/dashboard/contributions',
-    fetched_table: '/dashboard/fetched_table',
     integrations: '/dashboard/integrations',
     settings: '/dashboard/settings',
   },

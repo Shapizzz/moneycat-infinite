@@ -19,6 +19,11 @@ import { Logo } from '@/components/core/logo';
 import { navItems } from './config';
 import { navIcons } from './nav-icons';
 
+import { useState } from 'react';
+import { ExpandLess, ExpandMore } from '@mui/icons-material';
+import { Collapse, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
+import Link from 'next/link';
+
 export function SideNav(): React.JSX.Element {
   const pathname = usePathname();
 
@@ -81,7 +86,7 @@ export function SideNav(): React.JSX.Element {
         {renderNavItems({ pathname, items: navItems })}
       </Box>
       <Divider sx={{ borderColor: 'var(--mui-palette-neutral-700)' }} />
-      <Stack spacing={2} sx={{ p: '12px' }}>
+      {/* <Stack spacing={2} sx={{ p: '12px' }}>
         <div>
           <Typography color="var(--mui-palette-neutral-100)" variant="subtitle2">
             Need more features?
@@ -109,16 +114,22 @@ export function SideNav(): React.JSX.Element {
         >
           Pro version
         </Button>
-      </Stack>
+      </Stack> */}
     </Box>
   );
 }
 
 function renderNavItems({ items = [], pathname }: { items?: NavItemConfig[]; pathname: string }): React.JSX.Element {
   const children = items.reduce((acc: React.ReactNode[], curr: NavItemConfig): React.ReactNode[] => {
-    const { key, ...item } = curr;
+    const { key, items: childItems, ...item } = curr;
 
-    acc.push(<NavItem key={key} pathname={pathname} {...item} />);
+    if (childItems) {
+      // Handle items with sub-menus
+      acc.push(<NavItemWithChildren key={key} pathname={pathname} items={childItems} {...item} />);
+    } else {
+      // Handle regular items
+      acc.push(<NavItem key={key} pathname={pathname} {...item} />);
+    }
 
     return acc;
   }, []);
@@ -127,6 +138,89 @@ function renderNavItems({ items = [], pathname }: { items?: NavItemConfig[]; pat
     <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {children}
     </Stack>
+  );
+}
+
+// New component for items with children
+function NavItemWithChildren({
+  disabled,
+  external,
+  href,
+  icon,
+  matcher,
+  pathname,
+  title,
+  items,
+}: NavItemProps & { items?: NavItemConfig[] }): React.JSX.Element {
+  const active = isNavItemActive({ disabled, external, href, matcher, pathname });
+  const Icon = icon ? navIcons[icon] : null;
+  const [open, setOpen] = useState(false);
+
+  return (
+    <li>
+      <Box
+        {...(href
+          ? {
+              component: external ? 'a' : RouterLink,
+              href,
+              target: external ? '_blank' : undefined,
+              rel: external ? 'noreferrer' : undefined,
+            }
+          : { role: 'button' })}
+        sx={{
+          alignItems: 'center',
+          borderRadius: 1,
+          color: 'var(--NavItem-color)',
+          cursor: 'pointer',
+          display: 'flex',
+          flex: '0 0 auto',
+          gap: 1,
+          p: '6px 16px',
+          position: 'relative',
+          textDecoration: 'none',
+          whiteSpace: 'nowrap',
+          ...(disabled && {
+            bgcolor: 'var(--NavItem-disabled-background)',
+            color: 'var(--NavItem-disabled-color)',
+            cursor: 'not-allowed',
+          }),
+          ...(active && { bgcolor: 'var(--NavItem-active-background)', color: 'var(--NavItem-active-color)' }),
+        }}
+        onClick={() => setOpen(!open)}
+      >
+        <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'center', flex: '0 0 auto' }}>
+          {Icon ? (
+            <Icon
+              fill={active ? 'var(--NavItem-icon-active-color)' : 'var(--NavItem-icon-color)'}
+              fontSize="var(--icon-fontSize-md)"
+              weight={active ? 'fill' : undefined}
+            />
+          ) : null}
+        </Box>
+        <Box sx={{ flex: '1 1 auto' }}>
+          <Typography
+            component="span"
+            sx={{ color: 'inherit', fontSize: '0.875rem', fontWeight: 500, lineHeight: '28px' }}
+          >
+            {title}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', ml: 1 }}>
+          {open ? (
+            <ExpandLess fontSize="small" sx={{ color: 'var(--NavItem-icon-color)' }} />
+          ) : (
+            <ExpandMore fontSize="small" sx={{ color: 'var(--NavItem-icon-color)' }} />
+          )}
+        </Box>
+      </Box>
+      <Collapse in={open} timeout="auto" unmountOnExit>
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, pl: 3 }}>
+          {items?.map((item) => (
+            <NavItem {...item} pathname={pathname} />
+          ))}
+        </Box>
+      </Collapse>
+    </li>
   );
 }
 

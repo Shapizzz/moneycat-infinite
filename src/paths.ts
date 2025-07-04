@@ -3,12 +3,17 @@ export const paths = {
   auth: { signIn: '/auth/sign-in', signUp: '/auth/sign-up', resetPassword: '/auth/reset-password' },
   dashboard: {
     overview: '/dashboard',
-    enter_payments: '/dashboard/enter-payments',
-    payment_history: '/dashboard/payment-history',
+    payments: {
+      enter_payments: '/dashboard/payments/enter-payments',
+      payment_history: '/dashboard/payments/payment-history',
+    },
+    fire_maint: {
+      taxable_income: '/dashboard/taxable_income'
+    },
     account: '/dashboard/account',
-    customers: '/dashboard/customers',
-    contributions: '/dashboard/contributions',
-    integrations: '/dashboard/integrations',
+    // customers: '/dashboard/customers',
+    // contributions: '/dashboard/contributions',
+    // integrations: '/dashboard/integrations',
     settings: '/dashboard/settings',
   },
   errors: { notFound: '/errors/not-found' },

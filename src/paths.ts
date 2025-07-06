@@ -7,6 +7,7 @@ export const paths = {
       enter_payments: '/dashboard/payments/enter-payments',
       payment_history: '/dashboard/payments/payment-history',
     },
+    taxes_tracker: '/dashboard/taxes-tracker',
     fire_maint: {
       taxable_income: '/dashboard/taxable_income'
     },

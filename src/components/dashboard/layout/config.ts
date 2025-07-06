@@ -22,6 +22,7 @@ export const navItems = [
       },
     ]
   },
+  { key: 'taxes_tracker', title: 'Taxes Tracker', href: paths.dashboard.taxes_tracker, icon: 'gear-six' },
   { 
     key: 'fire-maint', 
     title: 'FIRE Maintenance', 

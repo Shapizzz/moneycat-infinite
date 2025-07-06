@@ -5,7 +5,6 @@ import { Stack, Box, Button, TextField, MenuItem, Select, InputLabel, FormContro
 import { SelectChangeEvent } from '@mui/material/Select';
 
 interface Fields {
-  // payment_id: number;
   description: string;
   date: string;
   amount: number; // Changed from string to number
@@ -14,7 +13,6 @@ interface Fields {
 
 // For database operations:
 interface DBPayment {
-  // payment_id: number;
   description: string;
   date: string;
   amount: number;

@@ -2,35 +2,60 @@
 
 import * as React from 'react';
 import type { Metadata } from 'next';
-import Stack from '@mui/material/Stack';
+import Grid from '@mui/material/Unstable_Grid2';
 import Typography from '@mui/material/Typography';
 import { Budget } from '@/components/dashboard/overview/budget';
 import { BuildTable } from '@/components/data/build-table';
 import AddIncomeModal from '@/components/data/input-income';
+import { calculateFederalTax } from '@/lib/fedTaxCaclulation';
+import { formatDollars } from '@/lib/formatting/formatDollars';
 import { SxProps, Theme } from '@mui/material/styles';
 import { Cols } from '@/components/data/build-table';
 import { Fields } from '@/components/data/input-income';
 import { useState, useEffect } from 'react';
 
+export interface Stats {
+    totalIncome: number;
+    totalCapGains: number;
+    totalFedTaxable: number;
+    totalFedWithhold: number;
+    totalStateTaxable: number;
+    totalStateWithhold: number;
+}
 
 export default function Page(): React.JSX.Element {
     const [tableData, setTableData] = useState<Fields[]>([]);
     const [loading, setLoading] = useState(true);
     const page = 0;
     const rowsPerPage = 20;
+    const [sortColumn, setSortColumn] = React.useState<string>('date');
+    const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('desc');
+
+    const handleSort = (columnKey: string) => {
+        if (sortColumn === columnKey) {
+        // Toggle direction if same column is clicked
+        setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+        } else {
+        // New column, default to ascending
+        setSortColumn(columnKey);
+        setSortDirection('asc');
+        }
+    };
 
     const tableColumns: Cols<Fields>[] = [
         { key: 'date', header: 'Date' },
         { key: 'description', header: 'Description' },
-        { key: 'amount', header: 'Amount' },
-        { key: 'type', header: 'Type' },
+        { key: 'amount', header: 'Amount', render: (item) => formatDollars(item.amount) },
+        { key: 'type', header: 'Type', render: (item) => item.type === 'I' ? 'Income' : 'Capital Gains' },
         { key: 'tax_year', header: 'Tax Year' },
         { key: 'state', header: 'State' },
-        { key: 'fed_taxable', header: 'Fed Taxable?' },
-        { key: 'state_taxable', header: 'State Taxable?' },
-        { key: 'fed_wth', header: 'Fed Withholding' },
-        { key: 'state_wth', header: 'State Withholding' },
+        { key: 'fed_taxable', header: 'Fed Taxable?', render: (item) => item.fed_taxable === 'Y' ? 'Yes' : 'No' },
+        { key: 'state_taxable', header: 'State Taxable?', render: (item) => item.state_taxable === 'Y' ? 'Yes' : 'No' },
+        { key: 'fed_wth', header: 'Fed Withholding', render: (item) => formatDollars(item.fed_wth) },
+        { key: 'state_wth', header: 'State Withholding', render: (item) => formatDollars(item.state_wth) },
     ];
+
+    const [incomeStats, setincomeStats] = useState<Stats>();
 
     useEffect(() => {
         async function fetchData() {
@@ -41,18 +66,43 @@ export default function Page(): React.JSX.Element {
                 const results = await response.json();
                 
                 const mappedResults = results.map((result: any) => ({
-                amount: result.amount,
+                amount: (result.amount*1),
                 description: result.description,
                 date: new Date(result.date).toLocaleDateString(),
                 tax_year: result.tax_year,
                 fed_taxable: result.fed_taxable,
                 state_taxable: result.state_taxable,
-                fed_wth: formatDollars(result.fed_wth),
-                state_wth: formatDollars(result.state_wth),
+                fed_wth: result.fed_wth,
+                state_wth: result.state_wth,
                 state: result.state,
                 type: result.type,
                 }));
                 setTableData(mappedResults);
+
+                // Calculate totals
+                const currentYear = new Date().getFullYear().toString(); // eventually allow year to be selected from dropdown
+                const totalIncome = mappedResults.reduce((sum:number, item:any) => 
+                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'I' ? sum + item.amount : sum, 0);
+                const totalCapGains = mappedResults.reduce((sum:number, item:any) => 
+                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'C' ? sum + item.amount : sum, 0);
+                const totalFedTaxable = mappedResults.reduce((sum:number, item:any) => 
+                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? sum + item.amount : sum, 0);
+                const totalFedWithhold = mappedResults.reduce((sum:number, item:any) => 
+                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? sum + (item.fed_wth*1) : sum, 0);
+                const totalStateTaxable = mappedResults.reduce((sum:number, item:any) => 
+                    item.state_taxable === 'Y' && item.tax_year == currentYear ? sum + item.amount : sum, 0);
+                const totalStateWithhold = mappedResults.reduce((sum:number, item:any) => 
+                    item.state_taxable === 'Y' && item.tax_year == currentYear ? sum + (item.state_wth*1) : sum, 0);
+
+                setincomeStats({
+                    totalIncome,
+                    totalCapGains,
+                    totalFedTaxable,
+                    totalFedWithhold,
+                    totalStateTaxable,
+                    totalStateWithhold
+                });
+                
             } catch (err) {
                 console.error('Error fetching data:', err);
             } finally {
@@ -70,37 +120,66 @@ export default function Page(): React.JSX.Element {
     // Client-side pagination
     const paginatedData = applyPagination(tableData, page, rowsPerPage);
 
+    if (!incomeStats) {
+        return <div>Loading...</div>; // Or a loading spinner
+    }
+
     return (
-        <Stack spacing={3}>
-        <Stack direction="row" spacing={3}>
-            <Stack spacing={1} sx={{ flex: '1 1 auto' }}>
-            <Typography variant="h4">Income History</Typography>
-            </Stack>
-            <div>
-            <AddIncomeModal />
-            </div>
-        </Stack>
-            <BuildTable
-                columns={tableColumns}
-                data={tableData}
-                count={tableData.length}
-                page={page}
-                rowsPerPage={rowsPerPage}
+    <Grid container spacing={3}>
+        <Grid xs={12}>
+        <Typography variant="h4">Income Overview</Typography>
+        </Grid>
+
+        <Grid container spacing={3} sx={{ width: '100%', margin: 0, alignItems: 'center' }}>
+        <Grid lg={3} sm={6} xs={12}>
+            <Budget 
+            title="Total Income" 
+            value={formatDollars(incomeStats?.totalIncome + incomeStats?.totalCapGains)}
+            sx={{ height: '100%' }}
             />
-        </Stack>
+        </Grid>
+        <Grid lg={3} sm={6} xs={12}>
+            <Budget 
+            title="Total Withholding" 
+            value={formatDollars(incomeStats?.totalFedWithhold + incomeStats?.totalStateWithhold)}
+            sx={{ height: '100%' }}
+            />
+        </Grid>
+        <Grid lg={3} sm={6} xs={12}>
+            <Budget 
+            title="Total Federal Tax Due" 
+            value={formatDollars(calculateFederalTax(incomeStats?.totalFedTaxable, 'single') - incomeStats?.totalFedWithhold)}
+            sx={{ height: '100%' }}
+            />
+        </Grid>
+        <Grid lg={3} sm={6} xs={12}>
+            <Budget 
+            title="TBD" 
+            value={0}
+            sx={{ height: '100%' }}
+            />
+        </Grid>
+        <Grid xs={12} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <AddIncomeModal />
+        </Grid>
+        </Grid>
+
+        <Grid xs={12}>
+        <BuildTable
+            columns={tableColumns}
+            data={tableData}
+            sortColumn={sortColumn}
+            sortDirection={sortDirection}
+            onSort={handleSort}
+            count={tableData.length}
+            page={page}
+            rowsPerPage={rowsPerPage}
+        />
+        </Grid>
+    </Grid>
     );
 }
 
 function applyPagination(rows: Fields[], page: number, rowsPerPage: number): Fields[] {
   return rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-}
-
-function formatDollars(amount: number | string): string {
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(num);
 }

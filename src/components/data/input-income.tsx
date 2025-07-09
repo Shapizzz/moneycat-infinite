@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Box, FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, TextField, Typography } from '@mui/material';
+import { Button, Box, Checkbox, FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, TextField, Typography } from '@mui/material';
 import Modal from '@mui/material/Modal';
 import { SxProps, Theme } from '@mui/material/styles';
 import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
@@ -18,7 +18,7 @@ const modalStyle: SxProps<Theme> = {
 };
 
 export interface Fields {
-    amount: Number;
+    amount: number;
     description: string;
     date: string;
     tax_year: string;
@@ -162,28 +162,29 @@ const AddIncomeModal: React.FC = () => {
             <TextField
               margin="normal"
               fullWidth
+              required
               name="tax_year"
               label="Tax Year"
               type="number"
               value={formData.tax_year}
               onChange={handleChange}
             />
-            <TextField
-              margin="normal"
-              fullWidth
+            <Checkbox
               name="fed_taxable"
-              label="Federal Taxable"
-              value={formData.fed_taxable}
-              onChange={handleChange}
-            />
-            <TextField
-              margin="normal"
-              fullWidth
+              checked={formData.fed_taxable === 'Y'}
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                fed_taxable: e.target.checked ? 'Y' : 'N'
+              }))}></Checkbox>
+            <label htmlFor="fed_taxable">Federal Taxable</label>
+            <Checkbox
               name="state_taxable"
-              label="State Taxable"
-              value={formData.state_taxable}
-              onChange={handleChange}
-            />
+              checked={formData.state_taxable === 'Y'}
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                state_taxable: e.target.checked ? 'Y' : 'N'
+              }))}></Checkbox>
+            <label htmlFor="state_taxable">State Taxable</label>
             <TextField
               margin="normal"
               fullWidth

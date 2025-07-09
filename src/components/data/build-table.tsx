@@ -4,17 +4,14 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Divider from '@mui/material/Divider';
-import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
-import Typography from '@mui/material/Typography';
-
-import { useSelection } from '@/hooks/use-selection';
-import { object } from 'zod';
+import TableSortLabel from '@mui/material/TableSortLabel';
+import { formatDollars } from '@/lib/formatting/formatDollars';
 
 function noop(): void {
   // do nothing
@@ -33,6 +30,9 @@ export interface TableProps<T> {
     count?: number;
     page?: number;
     rowsPerPage?: number;
+    sortColumn?: string; 
+    sortDirection?: 'asc' | 'desc'; 
+    onSort?: (columnKey: string) => void; 
 }
 
 export function BuildTable<T>({
@@ -41,7 +41,35 @@ export function BuildTable<T>({
   count = 0,
   page = 0,
   rowsPerPage = 0,
+  sortColumn = columns[0]?.key, // default to first column
+  sortDirection = 'asc',
+  onSort,
 }: TableProps<T>) {
+
+  // Sort the data based on the current sortColumn and sortDirection
+  const sortedData = React.useMemo(() => {
+    if (!sortColumn) return data;
+    
+    return [...data].sort((a, b) => {
+      const aValue = (a as Record<string, any>)[sortColumn];
+      const bValue = (b as Record<string, any>)[sortColumn];
+      
+      // Handle basic comparison
+      if (aValue < bValue) {
+        return sortDirection === 'asc' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortDirection === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+  }, [data, sortColumn, sortDirection]);
+
+  const handleSort = (columnKey: string) => {
+    if (onSort) {
+      onSort(columnKey);
+    }
+  };
 
   return (
     <Card>
@@ -53,15 +81,23 @@ export function BuildTable<T>({
               <TableCell
                 key={column.key}
                 scope="col"
+                sortDirection={sortColumn === column.key ? sortDirection : false}
+                sx={{ cursor: 'pointer' }}
               >
-                {column.header}
+                <TableSortLabel
+                  active={sortColumn === column.key}
+                  direction={sortColumn === column.key ? sortDirection : 'asc'}
+                  onClick={() => handleSort(column.key)}
+                >
+                  {column.header}
+                </TableSortLabel>
               </TableCell>
             ))}
             </TableRow>
           </TableHead>
           <TableBody>
-          {data.length > 0 ? (
-            data.map((item, rowIndex) => (
+          {sortedData.length > 0 ? (
+            sortedData.map((item, rowIndex) => (
               <TableRow key={rowIndex}>
                 {columns.map((column) => (
                   <TableCell sx={{ alignItems: 'center' }} key={`${rowIndex}-${column.key}`}>
@@ -75,7 +111,6 @@ export function BuildTable<T>({
           ) : (
             <tr>
               <td colSpan={columns.length} className="px-6 py-4 text-center text-gray-500">
-                {/* {emptyMessage} */}
               </td>
             </tr>
           )}

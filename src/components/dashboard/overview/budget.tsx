@@ -11,7 +11,7 @@ import { CurrencyDollar as CurrencyDollarIcon } from '@phosphor-icons/react/dist
 
 export interface BudgetProps {
   diff?: number;
-  trend: 'up' | 'down';
+  trend?: 'up' | 'down';
   sx?: SxProps;
   title: string;
   value: string | number;
@@ -32,9 +32,9 @@ export function Budget({ diff, trend, sx, title, value }: BudgetProps): React.JS
               </Typography>
               <Typography variant="h4">{value}</Typography>
             </Stack>
-            <Avatar sx={{ backgroundColor: 'var(--mui-palette-primary-main)', height: '56px', width: '56px' }}>
+            {/* <Avatar sx={{ backgroundColor: 'var(--mui-palette-primary-main)', height: '56px', width: '56px' }}>
               <CurrencyDollarIcon fontSize="var(--icon-fontSize-lg)" />
-            </Avatar>
+            </Avatar> */}
           </Stack>
           {diff ? (
             <Stack sx={{ alignItems: 'center' }} direction="row" spacing={2}>

@@ -120,7 +120,7 @@ const AddIncomeModal: React.FC = () => {
         variant="contained"
         onClick={handleOpen}
       >
-        Add
+        Add Income
       </Button>
       
       <Modal open={open} onClose={handleClose}>

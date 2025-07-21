@@ -7,7 +7,9 @@ import Typography from '@mui/material/Typography';
 import { Budget } from '@/components/dashboard/overview/budget';
 import { BuildTable } from '@/components/data/build-table';
 import AddIncomeModal from '@/components/data/input-income';
-import { calculateFederalTax } from '@/lib/fedTaxCaclulation';
+import EstimateIncomeModal from '@/components/data/estimate-income';
+import { calculateFederalTax } from '@/lib/calc/fedTaxCaclulation';
+import { addCurrency } from '@/lib/calc/addCurrency';
 import { formatDollars } from '@/lib/formatting/formatDollars';
 import { SxProps, Theme } from '@mui/material/styles';
 import { Cols } from '@/components/data/build-table';
@@ -15,12 +17,12 @@ import { Fields } from '@/components/data/input-income';
 import { useState, useEffect } from 'react';
 
 export interface Stats {
-    totalIncome: number;
-    totalCapGains: number;
-    totalFedTaxable: number;
-    totalFedWithhold: number;
-    totalStateTaxable: number;
-    totalStateWithhold: number;
+    totalIncome: number ;
+    totalCapGains: number ;
+    totalFedTaxable: number ;
+    totalFedWithhold: number ;
+    totalStateTaxable: number ;
+    totalStateWithhold: number ;
 }
 
 export default function Page(): React.JSX.Element {
@@ -30,6 +32,8 @@ export default function Page(): React.JSX.Element {
     const rowsPerPage = 20;
     const [sortColumn, setSortColumn] = React.useState<string>('date');
     const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('desc');
+    const [projectedIncome, setProjectedIncome] = useState<Stats | null>(null);
+    const [incomeStats, setincomeStats] = useState<Stats>();
 
     const handleSort = (columnKey: string) => {
         if (sortColumn === columnKey) {
@@ -55,7 +59,20 @@ export default function Page(): React.JSX.Element {
         { key: 'state_wth', header: 'State Withholding', render: (item) => formatDollars(item.state_wth) },
     ];
 
-    const [incomeStats, setincomeStats] = useState<Stats>();
+    const handleStatsSubmit = (newStats: Stats) => {
+        setProjectedIncome(newStats);
+
+        if (!incomeStats) return; 
+
+        setincomeStats({
+            totalIncome: addCurrency(incomeStats.totalIncome, newStats.totalIncome),
+            totalCapGains: addCurrency(incomeStats.totalCapGains, newStats.totalCapGains),
+            totalFedTaxable: addCurrency(incomeStats.totalFedTaxable, newStats.totalFedTaxable),
+            totalFedWithhold: addCurrency(incomeStats.totalFedWithhold, newStats.totalFedWithhold),
+            totalStateTaxable: addCurrency(incomeStats.totalStateTaxable, newStats.totalStateTaxable),
+            totalStateWithhold: addCurrency(incomeStats.totalStateWithhold, newStats.totalStateWithhold)
+        });
+    };
 
     useEffect(() => {
         async function fetchData() {
@@ -82,17 +99,17 @@ export default function Page(): React.JSX.Element {
                 // Calculate totals
                 const currentYear = new Date().getFullYear().toString(); // eventually allow year to be selected from dropdown
                 const totalIncome = mappedResults.reduce((sum:number, item:any) => 
-                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'I' ? sum + item.amount : sum, 0);
+                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'I' ? addCurrency(sum, item.amount) : sum, 0);
                 const totalCapGains = mappedResults.reduce((sum:number, item:any) => 
-                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'C' ? sum + item.amount : sum, 0);
+                    item.fed_taxable == 'Y' && item.tax_year == currentYear && item.type == 'C' ? addCurrency(sum, item.amount) : sum, 0);
                 const totalFedTaxable = mappedResults.reduce((sum:number, item:any) => 
-                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? sum + item.amount : sum, 0);
+                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? addCurrency(sum, item.amount) : sum, 0);
                 const totalFedWithhold = mappedResults.reduce((sum:number, item:any) => 
-                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? sum + (item.fed_wth*1) : sum, 0);
+                    item.fed_taxable === 'Y' && item.tax_year == currentYear ? addCurrency(sum, item.fed_wth) : sum, 0);
                 const totalStateTaxable = mappedResults.reduce((sum:number, item:any) => 
-                    item.state_taxable === 'Y' && item.tax_year == currentYear ? sum + item.amount : sum, 0);
+                    item.state_taxable === 'Y' && item.tax_year == currentYear ? addCurrency(sum, item.amount) : sum, 0);
                 const totalStateWithhold = mappedResults.reduce((sum:number, item:any) => 
-                    item.state_taxable === 'Y' && item.tax_year == currentYear ? sum + (item.state_wth*1) : sum, 0);
+                    item.state_taxable === 'Y' && item.tax_year == currentYear ? addCurrency(sum, item.state_wth) : sum, 0);
 
                 setincomeStats({
                     totalIncome,
@@ -100,8 +117,10 @@ export default function Page(): React.JSX.Element {
                     totalFedTaxable,
                     totalFedWithhold,
                     totalStateTaxable,
-                    totalStateWithhold
+                    totalStateWithhold,
                 });
+
+                console.log('Income Stats:', totalIncome, totalCapGains, totalFedTaxable, totalFedWithhold, totalStateTaxable, totalStateWithhold);
                 
             } catch (err) {
                 console.error('Error fetching data:', err);
@@ -133,7 +152,7 @@ export default function Page(): React.JSX.Element {
         <Grid container spacing={3} sx={{ width: '100%', margin: 0, alignItems: 'center' }}>
         <Grid lg={3} sm={6} xs={12}>
             <Budget 
-            title="Total Income" 
+            title="Total Income (MAGI)" 
             value={formatDollars(incomeStats?.totalIncome + incomeStats?.totalCapGains)}
             sx={{ height: '100%' }}
             />
@@ -159,9 +178,10 @@ export default function Page(): React.JSX.Element {
             sx={{ height: '100%' }}
             />
         </Grid>
-        <Grid xs={12} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Grid xs={12} sx={{ display: 'flex', gap: '15px', justifyContent: 'flex-end' }}>
             <AddIncomeModal />
-        </Grid>
+            <EstimateIncomeModal onSubmit={handleStatsSubmit} />
+        </Grid>                 
         </Grid>
 
         <Grid xs={12}>

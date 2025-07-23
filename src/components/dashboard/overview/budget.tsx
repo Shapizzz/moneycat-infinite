@@ -45,7 +45,7 @@ export function Budget({ diff, trend, sx, title, value }: BudgetProps): React.JS
                 </Typography>
               </Stack>
               <Typography color="text.secondary" variant="caption">
-                Since last month
+                With Projection
               </Typography>
             </Stack>
           ) : null}

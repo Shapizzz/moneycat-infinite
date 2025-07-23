@@ -2,19 +2,22 @@
 
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { useState, useEffect } from 'react';
+// Display
 import Grid from '@mui/material/Unstable_Grid2';
 import Typography from '@mui/material/Typography';
 import { Budget } from '@/components/dashboard/overview/budget';
+// Table Stuff
 import { BuildTable } from '@/components/data/build-table';
+import { Cols } from '@/components/data/build-table';
+import { Fields } from '@/components/data/input-income';
+// Projections and Calcualations
 import AddIncomeModal from '@/components/data/input-income';
 import EstimateIncomeModal from '@/components/data/estimate-income';
 import { calculateFederalTax } from '@/lib/calc/fedTaxCaclulation';
+import { calculateStateTax } from '@/lib/calc/stateTaxCalculation';
 import { addCurrency } from '@/lib/calc/addCurrency';
 import { formatDollars } from '@/lib/formatting/formatDollars';
-import { SxProps, Theme } from '@mui/material/styles';
-import { Cols } from '@/components/data/build-table';
-import { Fields } from '@/components/data/input-income';
-import { useState, useEffect } from 'react';
 
 export interface Stats {
     totalIncome: number ;
@@ -29,22 +32,11 @@ export default function Page(): React.JSX.Element {
     const [tableData, setTableData] = useState<Fields[]>([]);
     const [loading, setLoading] = useState(true);
     const page = 0;
-    const rowsPerPage = 20;
+    const rowsPerPage = 10;
     const [sortColumn, setSortColumn] = React.useState<string>('date');
     const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('desc');
-    const [projectedIncome, setProjectedIncome] = useState<Stats | null>(null);
     const [incomeStats, setincomeStats] = useState<Stats>();
-
-    const handleSort = (columnKey: string) => {
-        if (sortColumn === columnKey) {
-        // Toggle direction if same column is clicked
-        setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-        } else {
-        // New column, default to ascending
-        setSortColumn(columnKey);
-        setSortDirection('asc');
-        }
-    };
+    
 
     const tableColumns: Cols<Fields>[] = [
         { key: 'date', header: 'Date' },
@@ -58,21 +50,6 @@ export default function Page(): React.JSX.Element {
         { key: 'fed_wth', header: 'Fed Withholding', render: (item) => formatDollars(item.fed_wth) },
         { key: 'state_wth', header: 'State Withholding', render: (item) => formatDollars(item.state_wth) },
     ];
-
-    const handleStatsSubmit = (newStats: Stats) => {
-        setProjectedIncome(newStats);
-
-        if (!incomeStats) return; 
-
-        setincomeStats({
-            totalIncome: addCurrency(incomeStats.totalIncome, newStats.totalIncome),
-            totalCapGains: addCurrency(incomeStats.totalCapGains, newStats.totalCapGains),
-            totalFedTaxable: addCurrency(incomeStats.totalFedTaxable, newStats.totalFedTaxable),
-            totalFedWithhold: addCurrency(incomeStats.totalFedWithhold, newStats.totalFedWithhold),
-            totalStateTaxable: addCurrency(incomeStats.totalStateTaxable, newStats.totalStateTaxable),
-            totalStateWithhold: addCurrency(incomeStats.totalStateWithhold, newStats.totalStateWithhold)
-        });
-    };
 
     useEffect(() => {
         async function fetchData() {
@@ -119,8 +96,6 @@ export default function Page(): React.JSX.Element {
                     totalStateTaxable,
                     totalStateWithhold,
                 });
-
-                console.log('Income Stats:', totalIncome, totalCapGains, totalFedTaxable, totalFedWithhold, totalStateTaxable, totalStateWithhold);
                 
             } catch (err) {
                 console.error('Error fetching data:', err);
@@ -132,15 +107,25 @@ export default function Page(): React.JSX.Element {
         fetchData();
     }, []);
 
+    const handleStatsSubmit = (newStats: Stats) => {
+        if (!incomeStats) return; 
+
+        setincomeStats({
+            totalIncome: addCurrency(incomeStats.totalIncome, newStats.totalIncome),
+            totalCapGains: addCurrency(incomeStats.totalCapGains, newStats.totalCapGains),
+            totalFedTaxable: addCurrency(incomeStats.totalFedTaxable, newStats.totalFedTaxable),
+            totalFedWithhold: addCurrency(incomeStats.totalFedWithhold, newStats.totalFedWithhold),
+            totalStateTaxable: addCurrency(incomeStats.totalStateTaxable, newStats.totalStateTaxable),
+            totalStateWithhold: addCurrency(incomeStats.totalStateWithhold, newStats.totalStateWithhold)
+        });
+    };
+
     if (loading) {
         return <div>Loading data...</div>;
     }
 
-    // Client-side pagination
-    const paginatedData = applyPagination(tableData, page, rowsPerPage);
-
     if (!incomeStats) {
-        return <div>Loading...</div>; // Or a loading spinner
+        return <div>Loading...</div>; 
     }
 
     return (
@@ -173,8 +158,8 @@ export default function Page(): React.JSX.Element {
         </Grid>
         <Grid lg={3} sm={6} xs={12}>
             <Budget 
-            title="TBD" 
-            value={0}
+            title="Total State Tax Due (NJ)" 
+            value={formatDollars(calculateStateTax(incomeStats?.totalFedTaxable, 'single', 'NJ') - incomeStats?.totalStateWithhold)}
             sx={{ height: '100%' }}
             />
         </Grid>
@@ -188,18 +173,11 @@ export default function Page(): React.JSX.Element {
         <BuildTable
             columns={tableColumns}
             data={tableData}
-            sortColumn={sortColumn}
-            sortDirection={sortDirection}
-            onSort={handleSort}
-            count={tableData.length}
-            page={page}
-            rowsPerPage={rowsPerPage}
+            initialSortColumn={sortColumn}
+            initialSortDirection={sortDirection}
+            initialRowsPerPage={rowsPerPage}
         />
         </Grid>
     </Grid>
     );
-}
-
-function applyPagination(rows: Fields[], page: number, rowsPerPage: number): Fields[] {
-  return rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 }

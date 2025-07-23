@@ -11,42 +11,38 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TableSortLabel from '@mui/material/TableSortLabel';
-import { formatDollars } from '@/lib/formatting/formatDollars';
-
-function noop(): void {
-  // do nothing
-}
 
 export interface Cols<T> {
-  key: string,
-  header: string,
-  format?: string
+  key: string;
+  header: string;
+  format?: string;
   render?: (item: T) => React.ReactNode;
 }
 
 export interface TableProps<T> {
-    columns: Cols<T>[];
-    data: T[];
-    count?: number;
-    page?: number;
-    rowsPerPage?: number;
-    sortColumn?: string; 
-    sortDirection?: 'asc' | 'desc'; 
-    onSort?: (columnKey: string) => void; 
+  columns: Cols<T>[];
+  data: T[];
+  initialSortColumn?: string;
+  initialSortDirection?: 'asc' | 'desc';
+  initialRowsPerPage?: number;
 }
 
 export function BuildTable<T>({
   columns,
   data,
-  count = 0,
-  page = 0,
-  rowsPerPage = 0,
-  sortColumn = columns[0]?.key, // default to first column
-  sortDirection = 'asc',
-  onSort,
+  initialSortColumn = columns[0]?.key,
+  initialSortDirection = 'asc',
+  initialRowsPerPage = 10,
 }: TableProps<T>) {
+  // Internal state for sorting
+  const [sortColumn, setSortColumn] = React.useState(initialSortColumn);
+  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>(initialSortDirection);
 
-  // Sort the data based on the current sortColumn and sortDirection
+  // Internal state for pagination
+  const [page, setPage] = React.useState(0);
+  const [rowsPerPage, setRowsPerPage] = React.useState(initialRowsPerPage);
+
+  // Sorting logic
   const sortedData = React.useMemo(() => {
     if (!sortColumn) return data;
     
@@ -54,21 +50,38 @@ export function BuildTable<T>({
       const aValue = (a as Record<string, any>)[sortColumn];
       const bValue = (b as Record<string, any>)[sortColumn];
       
+      // Handle null/undefined values
+      if (aValue == null) return 1;
+      if (bValue == null) return -1;
+      
       // Handle basic comparison
-      if (aValue < bValue) {
-        return sortDirection === 'asc' ? -1 : 1;
-      }
-      if (aValue > bValue) {
-        return sortDirection === 'asc' ? 1 : -1;
-      }
+      if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+      if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
       return 0;
     });
   }, [data, sortColumn, sortDirection]);
 
+  // Pagination logic
+  const paginatedData = React.useMemo(() => {
+    return sortedData.slice(page * rowsPerPage, (page + 1) * rowsPerPage);
+  }, [sortedData, page, rowsPerPage]);
+
+  // Sort handler
   const handleSort = (columnKey: string) => {
-    if (onSort) {
-      onSort(columnKey);
-    }
+    const isAsc = sortColumn === columnKey && sortDirection === 'asc';
+    setSortDirection(isAsc ? 'desc' : 'asc');
+    setSortColumn(columnKey);
+    setPage(0); // Reset to first page when sorting changes
+  };
+
+  // Pagination handlers
+  const handlePageChange = (_: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleRowsPerPageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0); // Reset to first page when page size changes
   };
 
   return (
@@ -77,54 +90,53 @@ export function BuildTable<T>({
         <Table sx={{ minWidth: '800px' }}>
           <TableHead>
             <TableRow>
-            {columns.map((column) => (
-              <TableCell
-                key={column.key}
-                scope="col"
-                sortDirection={sortColumn === column.key ? sortDirection : false}
-                sx={{ cursor: 'pointer' }}
-              >
-                <TableSortLabel
-                  active={sortColumn === column.key}
-                  direction={sortColumn === column.key ? sortDirection : 'asc'}
-                  onClick={() => handleSort(column.key)}
+              {columns.map((column) => (
+                <TableCell
+                  key={column.key}
+                  scope="col"
+                  sortDirection={sortColumn === column.key ? sortDirection : false}
+                  sx={{ cursor: 'pointer' }}
                 >
-                  {column.header}
-                </TableSortLabel>
-              </TableCell>
-            ))}
+                  <TableSortLabel
+                    active={sortColumn === column.key}
+                    direction={sortColumn === column.key ? sortDirection : 'asc'}
+                    onClick={() => handleSort(column.key)}
+                  >
+                    {column.header}
+                  </TableSortLabel>
+                </TableCell>
+              ))}
             </TableRow>
           </TableHead>
           <TableBody>
-          {sortedData.length > 0 ? (
-            sortedData.map((item, rowIndex) => (
-              <TableRow key={rowIndex}>
-                {columns.map((column) => (
-                  <TableCell sx={{ alignItems: 'center' }} key={`${rowIndex}-${column.key}`}>
-                    {column.render 
-                      ? column.render(item) 
-                      : (item as Record<string, any>)[column.key]}
-                  </TableCell>
-                ))}
+            {paginatedData.length > 0 ? (
+              paginatedData.map((item, rowIndex) => (
+                <TableRow key={rowIndex}>
+                  {columns.map((column) => (
+                    <TableCell key={`${rowIndex}-${column.key}`}>
+                      {column.render?.(item) ?? (item as Record<string, any>)[column.key]}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} align="center">
+                  No data available
+                </TableCell>
               </TableRow>
-            ))
-          ) : (
-            <tr>
-              <td colSpan={columns.length} className="px-6 py-4 text-center text-gray-500">
-              </td>
-            </tr>
-          )}
+            )}
           </TableBody>
         </Table>
       </Box>
       <Divider />
       <TablePagination
         component="div"
-        count={count}
-        onPageChange={noop}
-        onRowsPerPageChange={noop}
+        count={data.length}
         page={page}
         rowsPerPage={rowsPerPage}
+        onPageChange={handlePageChange}
+        onRowsPerPageChange={handleRowsPerPageChange}
         rowsPerPageOptions={[5, 10, 25]}
       />
     </Card>

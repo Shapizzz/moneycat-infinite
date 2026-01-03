@@ -7,6 +7,12 @@ interface TaxBracket {
   rate: number;
 }
 
+const NJ_PERSONAL_EXEMPTIONS: Record<FilingStatus, number> = {
+  single: 1000,
+  married: 2000,
+  headOfHousehold: 1000 // Actually 1500 per supported dependent
+};
+
 const NJ_TAX_BRACKETS: Record<FilingStatus, TaxBracket[]> = {
   single: [
     { min: 0, max: 20000, rate: 0.014 },
@@ -51,14 +57,22 @@ export function calculateStateTax(
     return 0;
   }
 
+  // Apply standard deduction
+  const deduction = NJ_PERSONAL_EXEMPTIONS[filingStatus];
+  const taxableIncome = Math.max(0, income - deduction);
+
+  if (taxableIncome <= 0) {
+    return 0;
+  }
+
   const brackets = NJ_TAX_BRACKETS[filingStatus];
   let tax = 0;
-  let remainingIncome = income;
+  let remainingIncome = taxableIncome;
 
   for (const bracket of brackets) {
     if (remainingIncome <= 0) break;
 
-    const bracketRange = bracket.max ? Math.min(bracket.max, income) - bracket.min : Infinity;
+    const bracketRange = bracket.max ? bracket.max - bracket.min : Infinity;
     const taxableAmountInBracket = Math.max(
       0,
       Math.min(remainingIncome, bracketRange)

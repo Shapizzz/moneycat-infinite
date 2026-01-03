@@ -7,37 +7,37 @@ export function calculateFederalTax(income: number, filingStatus: 'single' | 'ma
 
     const brackets: Record<string, TaxBracket[]> = {
         single: [
-        { min: 0, max: 11600, rate: 0.10 },
-        { min: 11601, max: 47150, rate: 0.12 },
-        { min: 47151, max: 100525, rate: 0.22 },
-        { min: 100526, max: 191950, rate: 0.24 },
-        { min: 191951, max: 243725, rate: 0.32 },
-        { min: 243726, max: 609350, rate: 0.35 },
-        { min: 609351, rate: 0.37 }
+        { min: 0, max: 11925, rate: 0.10 },
+        { min: 11926, max: 48475, rate: 0.12 },
+        { min: 48476, max: 103350, rate: 0.22 },
+        { min: 103351, max: 197300, rate: 0.24 },
+        { min: 197301, max: 250525, rate: 0.32 },
+        { min: 250526, max: 626350, rate: 0.35 },
+        { min: 626351, rate: 0.37 }
         ],
         married: [
-        { min: 0, max: 23200, rate: 0.10 },
-        { min: 23201, max: 94300, rate: 0.12 },
-        { min: 94301, max: 201050, rate: 0.22 },
-        { min: 201051, max: 383900, rate: 0.24 },
-        { min: 383901, max: 487450, rate: 0.32 },
-        { min: 487451, max: 731200, rate: 0.35 },
-        { min: 731201, rate: 0.37 }
+        { min: 0, max: 23850, rate: 0.10 },
+        { min: 23851, max: 96950, rate: 0.12 },
+        { min: 96951, max: 206700, rate: 0.22 },
+        { min: 206701, max: 394600, rate: 0.24 },
+        { min: 394601, max: 501050, rate: 0.32 },
+        { min: 501051, max: 751600, rate: 0.35 },
+        { min: 751601, rate: 0.37 }
         ],
         headOfHousehold: [
-        { min: 0, max: 16550, rate: 0.10 },
-        { min: 16551, max: 63100, rate: 0.12 },
-        { min: 63101, max: 100500, rate: 0.22 },
-        { min: 100501, max: 191950, rate: 0.24 },
-        { min: 191951, max: 243700, rate: 0.32 },
-        { min: 243701, max: 609350, rate: 0.35 },
-        { min: 609351, rate: 0.37 }
-        ]
+        { min: 0, max: 17050, rate: 0.10 },
+        { min: 17051, max: 65000, rate: 0.12 },
+        { min: 65001, max: 110000, rate: 0.22 },
+        { min: 110001, max: 210000, rate: 0.24 },
+        { min: 210001, max: 270000, rate: 0.32 },
+        { min: 270001, max: 640000, rate: 0.35 },
+        { min: 640001, rate: 0.37 }
+    ]
     };
 
     const standardDeductions = {
-        single: 14600,
-        married: 29200,
+        single: 15750,
+        married: 31500,
         headOfHousehold: 21900
     };
 
